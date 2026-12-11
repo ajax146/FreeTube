@@ -163,7 +163,6 @@ import {
   showToast,
   writeFileWithPicker,
   throttle,
-  debounce,
   removeFromArrayIfExists,
   copyToClipboard,
 } from '../../helpers/utils.js'
@@ -1152,8 +1151,6 @@ async function setLocale(locale) {
   })
 
   localization.insert(shakaLocale, shakaControlKeysToShortcutLocalizations)
-
-  events.dispatchEvent(new CustomEvent('localeChanged'))
 }
 
 watch(locale, setLocale)
@@ -1298,8 +1295,8 @@ let sabrAbortController
 if (process.env.SUPPORTS_LOCAL_API && props.sabrData) {
   sabrStream = /** @__NOINLINE__ */ setupSabrScheme(props.sabrData, () => player, () => sabrManifest, playerWidth, playerHeight)
   sabrAbortController = new AbortController()
-  // Since there can be 2 requests at the same time (video + audio), we debounce the listener to only show the message once
-  sabrStream.onBackoffRequested(debounce(({ backoffMs }) => {
+  // Since there can be 2 requests at the same time (video + audio), we throttle the listener to only show the message once
+  sabrStream.onBackoffRequested(throttle(({ backoffMs }) => {
     showToast(
       ({ remainingMs }) => {
         // `+value` converts string back to float
@@ -1743,12 +1740,14 @@ function registerAudioTrackSelection() {
   /** @implements {shaka.extern.IUIElement.Factory} */
   class AudioTrackSelectionFactory {
     create(rootElement, controls) {
-      return new AudioTrackSelection(events, rootElement, controls)
+      return new AudioTrackSelection(rootElement, controls)
     }
   }
 
-  shakaControls.registerElement('ft_audio_tracks', new AudioTrackSelectionFactory())
-  shakaOverflowMenu.registerElement('ft_audio_tracks', new AudioTrackSelectionFactory())
+  const audioTrackSelectionFactory = new AudioTrackSelectionFactory()
+
+  shakaControls.registerElement('ft_audio_tracks', audioTrackSelectionFactory)
+  shakaOverflowMenu.registerElement('ft_audio_tracks', audioTrackSelectionFactory)
 }
 
 function registerAutoplayToggle() {
@@ -1765,8 +1764,10 @@ function registerAutoplayToggle() {
     }
   }
 
-  shakaControls.registerElement('ft_autoplay_toggle', new AutoplayToggleFactory())
-  shakaOverflowMenu.registerElement('ft_autoplay_toggle', new AutoplayToggleFactory())
+  const autoplayToggleFactory = new AutoplayToggleFactory()
+
+  shakaControls.registerElement('ft_autoplay_toggle', autoplayToggleFactory)
+  shakaOverflowMenu.registerElement('ft_autoplay_toggle', autoplayToggleFactory)
 }
 
 function registerTheatreModeButton() {
@@ -1783,8 +1784,10 @@ function registerTheatreModeButton() {
     }
   }
 
-  shakaControls.registerElement('ft_theatre_mode', new TheatreModeButtonFactory())
-  shakaOverflowMenu.registerElement('ft_theatre_mode', new TheatreModeButtonFactory())
+  const theatreModeButtonFactory = new TheatreModeButtonFactory()
+
+  shakaControls.registerElement('ft_theatre_mode', theatreModeButtonFactory)
+  shakaOverflowMenu.registerElement('ft_theatre_mode', theatreModeButtonFactory)
 }
 
 function registerFullWindowButton() {
@@ -1817,8 +1820,10 @@ function registerFullWindowButton() {
     }
   }
 
-  shakaControls.registerElement('ft_full_window', new FullWindowButtonFactory())
-  shakaOverflowMenu.registerElement('ft_full_window', new FullWindowButtonFactory())
+  const fullWindowButtonFactory = new FullWindowButtonFactory()
+
+  shakaControls.registerElement('ft_full_window', fullWindowButtonFactory)
+  shakaOverflowMenu.registerElement('ft_full_window', fullWindowButtonFactory)
 }
 
 function registerLegacyQualitySelection() {
@@ -1852,8 +1857,10 @@ function registerLegacyQualitySelection() {
     }
   }
 
-  shakaControls.registerElement('ft_legacy_quality', new LegacyQualitySelectionFactory())
-  shakaOverflowMenu.registerElement('ft_legacy_quality', new LegacyQualitySelectionFactory())
+  const legacyQualitySelectionFactory = new LegacyQualitySelectionFactory()
+
+  shakaControls.registerElement('ft_legacy_quality', legacyQualitySelectionFactory)
+  shakaOverflowMenu.registerElement('ft_legacy_quality', legacyQualitySelectionFactory)
 }
 
 function registerStatsButton() {
@@ -1891,8 +1898,10 @@ function registerScreenshotButton() {
     }
   }
 
-  shakaControls.registerElement('ft_screenshot', new ScreenshotButtonFactory())
-  shakaOverflowMenu.registerElement('ft_screenshot', new ScreenshotButtonFactory())
+  const screenshotButtonFactory = new ScreenshotButtonFactory()
+
+  shakaControls.registerElement('ft_screenshot', screenshotButtonFactory)
+  shakaOverflowMenu.registerElement('ft_screenshot', screenshotButtonFactory)
 }
 
 function registerSkipButtons() {
@@ -1907,8 +1916,10 @@ function registerSkipButtons() {
     }
   }
 
-  shakaControls.registerElement('ft_skip_next', new SkipNextButtonFactory())
-  shakaOverflowMenu.registerElement('ft_skip_next', new SkipNextButtonFactory())
+  const skipNextButtonFactory = new SkipNextButtonFactory()
+
+  shakaControls.registerElement('ft_skip_next', skipNextButtonFactory)
+  shakaOverflowMenu.registerElement('ft_skip_next', skipNextButtonFactory)
 
   // skip to previous video button
   events.addEventListener('previousVideo', () => {
@@ -1921,8 +1932,10 @@ function registerSkipButtons() {
     }
   }
 
-  shakaControls.registerElement('ft_skip_previous', new SkipPreviousButtonFactory())
-  shakaOverflowMenu.registerElement('ft_skip_previous', new SkipPreviousButtonFactory())
+  const skipPreviousButtonFactory = new SkipPreviousButtonFactory()
+
+  shakaControls.registerElement('ft_skip_previous', skipPreviousButtonFactory)
+  shakaOverflowMenu.registerElement('ft_skip_previous', skipPreviousButtonFactory)
 }
 
 /**
